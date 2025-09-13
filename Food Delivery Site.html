@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>🌱 VeggieEats - Online Food Delivery</title>
+  <style>
+    body {
+      font-family: "Poppins", sans-serif;
+      margin: 0;
+      padding: 0;
+      background-color: #e9f8ec;
+      color: #333;
+    }
+    header {
+      background: #4CAF50;
+      color: white;
+      padding: 15px 30px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    header h1 { margin: 0; }
+    nav a {
+      margin-left: 20px; color: white; text-decoration: none;
+      font-weight: 500; cursor: pointer;
+    }
+    .hidden { display: none !important; }
+
+    /* Layout */
+    .page { padding: 20px; }
+    .restaurants, .menu {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+      gap: 20px;
+    }
+    .card {
+      background: #fff;
+      border-radius: 12px;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+      overflow: hidden;
+      transition: transform 0.3s;
+    }
+    .card:hover { transform: translateY(-5px); }
+    .card img {
+      width: 100%; height: 150px; object-fit: cover;
+    }
+    .card h3 { margin: 10px; color: #4CAF50; }
+    .card p { margin: 5px 10px; font-size: 14px; }
+    .card button {
+      margin: 10px;
+      background: #4CAF50; color: white;
+      border: none; padding: 5px 10px;
+      border-radius: 8px; cursor: pointer;
+    }
+    .card button:hover { background: #3e8e41; }
+
+    /* Cart */
+    .cart h2 { color: #4CAF50; }
+
+    /* Profile */
+    .profile {
+      background: white;
+      padding: 20px;
+      border-radius: 12px;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+      max-width: 500px;
+      margin: auto;
+    }
+    .profile input {
+      display: block;
+      margin: 10px 0; padding: 10px; width: 100%;
+      border: 1px solid #ccc; border-radius: 8px;
+    }
+    .order-btn {
+      background: #4CAF50; color: white;
+      padding: 12px; width: 100%;
+      border: none; border-radius: 8px;
+      cursor: pointer; font-size: 16px;
+    }
+    .order-btn:hover { background: #3e8e41; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>VeggieEats</h1>
+    <nav>
+      <a onclick="showPage('restaurantsPage')">Restaurants</a>
+      <a onclick="showPage('cartPage')">Cart</a>
+      <a onclick="showPage('profilePage')">Profile</a>
+    </nav>
+  </header>
+
+  <!-- Restaurants Page -->
+  <section class="page" id="restaurantsPage">
+    <div class="restaurants" id="restaurants"></div>
+    <div class="menu hidden" id="menu"></div>
+  </section>
+
+  <!-- Cart Page -->
+  <section class="page hidden" id="cartPage">
+    <div class="cart">
+      <h2>Your Cart</h2>
+      <ul id="cartItems"></ul>
+    </div>
+  </section>
+
+  <!-- Profile Page -->
+  <section class="page hidden" id="profilePage">
+    <div class="profile">
+      <h2>User Profile</h2>
+      <input type="text" id="name" placeholder="Full Name">
+      <input type="text" id="mobile" placeholder="Mobile Number">
+      <input type="email" id="email" placeholder="Email">
+      <input type="text" id="address" placeholder="Address">
+      <button class="order-btn" onclick="placeOrder()">Place Order</button>
+    </div>
+  </section>
+
+  <script>
+    // Mock Data
+    // Custom Restaurants Data
+const restaurants = [
+  {
+    name: "A2B Adayar Ananda Bhavan",
+    logo: "https://th.bing.com/th/id/OIP.FzA-JQBjKaqx3hpPpnFuxwAAAA?r=0&o=7rm=3&rs=1&pid=ImgDetMain&o=7&rm=3",
+    dishes: [
+      { name: "Veg Salad", image: "https://plus.unsplash.com/premium_photo-1673590981774-d9f534e0c617?w=600&auto=format&fit=crop&q=60&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxzZWFyY2h8MXx8c2FsYWR8ZW58MHx8MHx8fDA%3D", price: 150, rating: 4.5 },
+      { name: "Veg Biryani", image: "https://images.unsplash.com/photo-1701579231305-d84d8af9a3fd?w=600&auto=format&fit=crop&q=60&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxzZWFyY2h8Mnx8YmlyeWFuaXxlbnwwfHwwfHx8MA%3D%3D", price: 200, rating: 4.2 },
+      { name: "Meals", image: "https://media.istockphoto.com/id/1388454301/photo/punjabi-chhole-also-known-as-chhola-masala-sabji-amritsari-chole-sabzi-masaledar-chana-chola.webp?a=1&b=1&s=612x612&w=0&k=20&c=WJyUHjRBjSQs5haDYdj3oa6cxBxZa7Z-lAJs_qo7-VI=", price: 220, rating: 4.3 },
+      { name: "Idly",image: "https://tse3.mm.bing.net/th/id/OIP.jMRgrW4FazmeGi25YhisAQHaE8?r=0&rs=1&pid=ImgDetMain&o=7&rm=3", price: 50, rating: 4.0},
+      { name: "Dosa",image: "https://images.unsplash.com/photo-1668236543090-82eba5ee5976?w=600&auto=format&fit=crop&q=60&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxzZWFyY2h8Mnx8ZG9zYXxlbnwwfHwwfHx8MA%3D%3D", price: 65, rating: 3.9},
+      { name: "Podi Dosa",image: "https://media.istockphoto.com/id/2178185818/photo/onion-podi-masala-dosa.webp?a=1&b=1&s=612x612&w=0&k=20&c=V6L65CxKzOHnix_7sJ9vCsccMHAEQXJ9vTeEXdNAt5M=", price: 120, rating: 4.0},
+      { name: "Pongal",image: "https://media.istockphoto.com/id/678434780/photo/ven-pongal-traditional-indian-food.webp?a=1&b=1&s=612x612&w=0&k=20&c=qglWwS5-kOHxxQEWOoYp0MObkhgNeVxDoMrXxZiF_3Y=", price: 60, rating: 4.8},
+      { name: "Poori",image: "https://images.unsplash.com/photo-1605719161691-5d9771fc144f?w=600&auto=format&fit=crop&q=60&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxzZWFyY2h8M3x8cG9vcml8ZW58MHx8MHx8fDA%3D", price: 90, rating: 3.5},
+      { name: "Chappati",image: "https://media.istockphoto.com/id/516359240/photo/bhendi-masala-or-bhindi-masala-ladies-finger-curry-with-chapati.webp?a=1&b=1&s=612x612&w=0&k=20&c=3ULZ1ByzF6yEEbXplNV3rzvH5XE0Q3YDv5_gIbYXzIo=", price: 40, rating: 4.1},
+      { name: "Sambar Rice",image: "https://media.istockphoto.com/id/1255857672/photo/sambar-rice-south-indian-food.webp?a=1&b=1&s=612x612&w=0&k=20&c=Gr_92KS-7vn18t4ySFmVFZ_sMIUDps7UkJFQ_FLe7Wg=", price: 100, rating: 2.9},
+      { name: "Curd Rice",image: "https://images.unsplash.com/photo-1633383718081-22ac93e3db65?w=600&auto=format&fit=crop&q=60&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxzZWFyY2h8Mnx8Y3VyZCUyMHJpY2V8ZW58MHx8MHx8fDA%3D", price: 70, rating: 4.0},
+      { name: "Noodles",image: "https://plus.unsplash.com/premium_photo-1694670234085-4f38b261ce5b?w=600&auto=format&fit=crop&q=60&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxzZWFyY2h8MXx8bm9vZGxlc3xlbnwwfHwwfHx8MA%3D%3D", price: 290, rating: 1.5},
+      { name: "Pasta",image: "https://images.unsplash.com/photo-1621996346565-e3dbc646d9a9?w=600&auto=format&fit=crop&q=60&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxzZWFyY2h8Mnx8cGFzdGF8ZW58MHx8MHx8fDA%3D", price: 220, rating: 4.7},
+      { name: "Fried Rice",image: "https://media.istockphoto.com/id/2181020459/photo/hot-garlic-mixed-fried-rice-in-a-bowl.webp?a=1&b=1&s=612x612&w=0&k=20&c=fokH7RAmRRso2M01kiZOl9fwGMT98FPDWnOe2B9r010=", price: 300, rating: 4.4},
+      { name: "Uthappam",image: "https://media.istockphoto.com/id/1205482308/photo/onion-uthappam-with-sambar-and-coconut-chutney-south-indian-vegetarian-snack.webp?a=1&b=1&s=612x612&w=0&k=20&c=FuHrXz63rO9YFgdibipzQAPZvVQXacka7STMBHPcBTk=", price: 140, rating: 4.0},
+      
+    ]
+  },
+  {
+  name: "Saravana Bhavan",
+  logo: "https://tse4.mm.bing.net/th/id/OIP.UetZSaF_jCY1IjL4XBxrgwAAAA?r=0&rs=1&pid=ImgDetMain&o=7&rm=3", 
+  dishes: [
+    { name: "Veg Salad", image: "https://plus.unsplash.com/premium_photo-1673590981774-d9f534e0c617?w=600&auto=format&fit=crop&q=60&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxzZWFyY2h8MXx8c2FsYWR8ZW58MHx8MHx8fDA%3D", price: 150, rating: 4.5 },
+      { name: "Veg Biryani", image: "https://images.unsplash.com/photo-1701579231305-d84d8af9a3fd?w=600&auto=format&fit=crop&q=60&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxzZWFyY2h8Mnx8YmlyeWFuaXxlbnwwfHwwfHx8MA%3D%3D", price: 200, rating: 4.2 },
+      { name: "Meals", image: "https://media.istockphoto.com/id/1388454301/photo/punjabi-chhole-also-known-as-chhola-masala-sabji-amritsari-chole-sabzi-masaledar-chana-chola.webp?a=1&b=1&s=612x612&w=0&k=20&c=WJyUHjRBjSQs5haDYdj3oa6cxBxZa7Z-lAJs_qo7-VI=", price: 220, rating: 4.3 },
+      { name: "Idly",image: "https://tse3.mm.bing.net/th/id/OIP.jMRgrW4FazmeGi25YhisAQHaE8?r=0&rs=1&pid=ImgDetMain&o=7&rm=3", price: 50, rating: 4.0},
+      { name: "Dosa",image: "https://images.unsplash.com/photo-1668236543090-82eba5ee5976?w=600&auto=format&fit=crop&q=60&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxzZWFyY2h8Mnx8ZG9zYXxlbnwwfHwwfHx8MA%3D%3D", price: 65, rating: 3.9},
+      { name: "Podi Dosa",image: "https://media.istockphoto.com/id/2178185818/photo/onion-podi-masala-dosa.webp?a=1&b=1&s=612x612&w=0&k=20&c=V6L65CxKzOHnix_7sJ9vCsccMHAEQXJ9vTeEXdNAt5M=", price: 120, rating: 4.0},
+      { name: "Pongal",image: "https://media.istockphoto.com/id/678434780/photo/ven-pongal-traditional-indian-food.webp?a=1&b=1&s=612x612&w=0&k=20&c=qglWwS5-kOHxxQEWOoYp0MObkhgNeVxDoMrXxZiF_3Y=", price: 60, rating: 4.8},
+      { name: "Poori",image: "https://images.unsplash.com/photo-1605719161691-5d9771fc144f?w=600&auto=format&fit=crop&q=60&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxzZWFyY2h8M3x8cG9vcml8ZW58MHx8MHx8fDA%3D", price: 90, rating: 3.5},
+      { name: "Chappati",image: "https://media.istockphoto.com/id/516359240/photo/bhendi-masala-or-bhindi-masala-ladies-finger-curry-with-chapati.webp?a=1&b=1&s=612x612&w=0&k=20&c=3ULZ1ByzF6yEEbXplNV3rzvH5XE0Q3YDv5_gIbYXzIo=", price: 40, rating: 4.1},
+      { name: "Sambar Rice",image: "https://media.istockphoto.com/id/1255857672/photo/sambar-rice-south-indian-food.webp?a=1&b=1&s=612x612&w=0&k=20&c=Gr_92KS-7vn18t4ySFmVFZ_sMIUDps7UkJFQ_FLe7Wg=", price: 100, rating: 2.9},
+      { name: "Curd Rice",image: "https://images.unsplash.com/photo-1633383718081-22ac93e3db65?w=600&auto=format&fit=crop&q=60&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxzZWFyY2h8Mnx8Y3VyZCUyMHJpY2V8ZW58MHx8MHx8fDA%3D", price: 70, rating: 4.0},
+      { name: "Noodles",image: "https://plus.unsplash.com/premium_photo-1694670234085-4f38b261ce5b?w=600&auto=format&fit=crop&q=60&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxzZWFyY2h8MXx8bm9vZGxlc3xlbnwwfHwwfHx8MA%3D%3D", price: 290, rating: 1.5},
+      { name: "Pasta",image: "https://images.unsplash.com/photo-1621996346565-e3dbc646d9a9?w=600&auto=format&fit=crop&q=60&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxzZWFyY2h8Mnx8cGFzdGF8ZW58MHx8MHx8fDA%3D", price: 220, rating: 4.7},
+      { name: "Fried Rice",image: "https://media.istockphoto.com/id/2181020459/photo/hot-garlic-mixed-fried-rice-in-a-bowl.webp?a=1&b=1&s=612x612&w=0&k=20&c=fokH7RAmRRso2M01kiZOl9fwGMT98FPDWnOe2B9r010=", price: 300, rating: 4.4},
+      { name: "Uthappam",image: "https://media.istockphoto.com/id/1205482308/photo/onion-uthappam-with-sambar-and-coconut-chutney-south-indian-vegetarian-snack.webp?a=1&b=1&s=612x612&w=0&k=20&c=FuHrXz63rO9YFgdibipzQAPZvVQXacka7STMBHPcBTk=", price: 140, rating: 4.0},
+      
+  ]
+ },
+ {
+  name: "Sangeetha",
+  logo: "https://res.cloudinary.com/ddpoints/agent/logo/2e38ae5ef3deac82.jpg",
+  dishes: [
+   { name: "Veg Salad", image: "https://plus.unsplash.com/premium_photo-1673590981774-d9f534e0c617?w=600&auto=format&fit=crop&q=60&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxzZWFyY2h8MXx8c2FsYWR8ZW58MHx8MHx8fDA%3D", price: 150, rating: 4.5 },
+      { name: "Veg Biryani", image: "https://images.unsplash.com/photo-1701579231305-d84d8af9a3fd?w=600&auto=format&fit=crop&q=60&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxzZWFyY2h8Mnx8YmlyeWFuaXxlbnwwfHwwfHx8MA%3D%3D", price: 200, rating: 4.2 },
+      { name: "Meals", image: "https://media.istockphoto.com/id/1388454301/photo/punjabi-chhole-also-known-as-chhola-masala-sabji-amritsari-chole-sabzi-masaledar-chana-chola.webp?a=1&b=1&s=612x612&w=0&k=20&c=WJyUHjRBjSQs5haDYdj3oa6cxBxZa7Z-lAJs_qo7-VI=", price: 220, rating: 4.3 },
+      { name: "Idly",image: "https://tse3.mm.bing.net/th/id/OIP.jMRgrW4FazmeGi25YhisAQHaE8?r=0&rs=1&pid=ImgDetMain&o=7&rm=3", price: 50, rating: 4.0},
+      { name: "Dosa",image: "https://images.unsplash.com/photo-1668236543090-82eba5ee5976?w=600&auto=format&fit=crop&q=60&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxzZWFyY2h8Mnx8ZG9zYXxlbnwwfHwwfHx8MA%3D%3D", price: 65, rating: 3.9},
+      { name: "Podi Dosa",image: "https://media.istockphoto.com/id/2178185818/photo/onion-podi-masala-dosa.webp?a=1&b=1&s=612x612&w=0&k=20&c=V6L65CxKzOHnix_7sJ9vCsccMHAEQXJ9vTeEXdNAt5M=", price: 120, rating: 4.0},
+      { name: "Pongal",image: "https://media.istockphoto.com/id/678434780/photo/ven-pongal-traditional-indian-food.webp?a=1&b=1&s=612x612&w=0&k=20&c=qglWwS5-kOHxxQEWOoYp0MObkhgNeVxDoMrXxZiF_3Y=", price: 60, rating: 4.8},
+      { name: "Poori",image: "https://images.unsplash.com/photo-1605719161691-5d9771fc144f?w=600&auto=format&fit=crop&q=60&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxzZWFyY2h8M3x8cG9vcml8ZW58MHx8MHx8fDA%3D", price: 90, rating: 3.5},
+      { name: "Chappati",image: "https://media.istockphoto.com/id/516359240/photo/bhendi-masala-or-bhindi-masala-ladies-finger-curry-with-chapati.webp?a=1&b=1&s=612x612&w=0&k=20&c=3ULZ1ByzF6yEEbXplNV3rzvH5XE0Q3YDv5_gIbYXzIo=", price: 40, rating: 4.1},
+      { name: "Sambar Rice",image: "https://media.istockphoto.com/id/1255857672/photo/sambar-rice-south-indian-food.webp?a=1&b=1&s=612x612&w=0&k=20&c=Gr_92KS-7vn18t4ySFmVFZ_sMIUDps7UkJFQ_FLe7Wg=", price: 100, rating: 2.9},
+      { name: "Curd Rice",image: "https://images.unsplash.com/photo-1633383718081-22ac93e3db65?w=600&auto=format&fit=crop&q=60&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxzZWFyY2h8Mnx8Y3VyZCUyMHJpY2V8ZW58MHx8MHx8fDA%3D", price: 70, rating: 4.0},
+      { name: "Noodles",image: "https://plus.unsplash.com/premium_photo-1694670234085-4f38b261ce5b?w=600&auto=format&fit=crop&q=60&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxzZWFyY2h8MXx8bm9vZGxlc3xlbnwwfHwwfHx8MA%3D%3D", price: 290, rating: 1.5},
+      { name: "Pasta",image: "https://images.unsplash.com/photo-1621996346565-e3dbc646d9a9?w=600&auto=format&fit=crop&q=60&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxzZWFyY2h8Mnx8cGFzdGF8ZW58MHx8MHx8fDA%3D", price: 220, rating: 4.7},
+      { name: "Fried Rice",image: "https://media.istockphoto.com/id/2181020459/photo/hot-garlic-mixed-fried-rice-in-a-bowl.webp?a=1&b=1&s=612x612&w=0&k=20&c=fokH7RAmRRso2M01kiZOl9fwGMT98FPDWnOe2B9r010=", price: 300, rating: 4.4},
+      { name: "Uthappam",image: "https://media.istockphoto.com/id/1205482308/photo/onion-uthappam-with-sambar-and-coconut-chutney-south-indian-vegetarian-snack.webp?a=1&b=1&s=612x612&w=0&k=20&c=FuHrXz63rO9YFgdibipzQAPZvVQXacka7STMBHPcBTk=", price: 140, rating: 4.0},
+      
+  ]
+ },
+ {
+  name: "Only Dosa",
+  logo: "https://img.freepik.com/premium-vector/dosa-indian-food-character-mascot_293852-515.jpg?w=2000", 
+  dishes: [
+    { name: "Veg Salad", image: "https://plus.unsplash.com/premium_photo-1673590981774-d9f534e0c617?w=600&auto=format&fit=crop&q=60&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxzZWFyY2h8MXx8c2FsYWR8ZW58MHx8MHx8fDA%3D", price: 150, rating: 4.5 },
+      { name: "Veg Biryani", image: "https://images.unsplash.com/photo-1701579231305-d84d8af9a3fd?w=600&auto=format&fit=crop&q=60&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxzZWFyY2h8Mnx8YmlyeWFuaXxlbnwwfHwwfHx8MA%3D%3D", price: 200, rating: 4.2 },
+      { name: "Meals", image: "https://media.istockphoto.com/id/1388454301/photo/punjabi-chhole-also-known-as-chhola-masala-sabji-amritsari-chole-sabzi-masaledar-chana-chola.webp?a=1&b=1&s=612x612&w=0&k=20&c=WJyUHjRBjSQs5haDYdj3oa6cxBxZa7Z-lAJs_qo7-VI=", price: 220, rating: 4.3 },
+      { name: "Idly",image: "https://tse3.mm.bing.net/th/id/OIP.jMRgrW4FazmeGi25YhisAQHaE8?r=0&rs=1&pid=ImgDetMain&o=7&rm=3", price: 50, rating: 4.0},
+      { name: "Dosa",image: "https://images.unsplash.com/photo-1668236543090-82eba5ee5976?w=600&auto=format&fit=crop&q=60&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxzZWFyY2h8Mnx8ZG9zYXxlbnwwfHwwfHx8MA%3D%3D", price: 65, rating: 3.9},
+      { name: "Podi Dosa",image: "https://media.istockphoto.com/id/2178185818/photo/onion-podi-masala-dosa.webp?a=1&b=1&s=612x612&w=0&k=20&c=V6L65CxKzOHnix_7sJ9vCsccMHAEQXJ9vTeEXdNAt5M=", price: 120, rating: 4.0},
+      { name: "Pongal",image: "https://media.istockphoto.com/id/678434780/photo/ven-pongal-traditional-indian-food.webp?a=1&b=1&s=612x612&w=0&k=20&c=qglWwS5-kOHxxQEWOoYp0MObkhgNeVxDoMrXxZiF_3Y=", price: 60, rating: 4.8},
+      { name: "Poori",image: "https://images.unsplash.com/photo-1605719161691-5d9771fc144f?w=600&auto=format&fit=crop&q=60&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxzZWFyY2h8M3x8cG9vcml8ZW58MHx8MHx8fDA%3D", price: 90, rating: 3.5},
+      { name: "Chappati",image: "https://media.istockphoto.com/id/516359240/photo/bhendi-masala-or-bhindi-masala-ladies-finger-curry-with-chapati.webp?a=1&b=1&s=612x612&w=0&k=20&c=3ULZ1ByzF6yEEbXplNV3rzvH5XE0Q3YDv5_gIbYXzIo=", price: 40, rating: 4.1},
+      { name: "Sambar Rice",image: "https://media.istockphoto.com/id/1255857672/photo/sambar-rice-south-indian-food.webp?a=1&b=1&s=612x612&w=0&k=20&c=Gr_92KS-7vn18t4ySFmVFZ_sMIUDps7UkJFQ_FLe7Wg=", price: 100, rating: 2.9},
+      { name: "Curd Rice",image: "https://images.unsplash.com/photo-1633383718081-22ac93e3db65?w=600&auto=format&fit=crop&q=60&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxzZWFyY2h8Mnx8Y3VyZCUyMHJpY2V8ZW58MHx8MHx8fDA%3D", price: 70, rating: 4.0},
+      { name: "Noodles",image: "https://plus.unsplash.com/premium_photo-1694670234085-4f38b261ce5b?w=600&auto=format&fit=crop&q=60&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxzZWFyY2h8MXx8bm9vZGxlc3xlbnwwfHwwfHx8MA%3D%3D", price: 290, rating: 1.5},
+      { name: "Pasta",image: "https://images.unsplash.com/photo-1621996346565-e3dbc646d9a9?w=600&auto=format&fit=crop&q=60&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxzZWFyY2h8Mnx8cGFzdGF8ZW58MHx8MHx8fDA%3D", price: 220, rating: 4.7},
+      { name: "Fried Rice",image: "https://media.istockphoto.com/id/2181020459/photo/hot-garlic-mixed-fried-rice-in-a-bowl.webp?a=1&b=1&s=612x612&w=0&k=20&c=fokH7RAmRRso2M01kiZOl9fwGMT98FPDWnOe2B9r010=", price: 300, rating: 4.4},
+      { name: "Uthappam",image: "https://media.istockphoto.com/id/1205482308/photo/onion-uthappam-with-sambar-and-coconut-chutney-south-indian-vegetarian-snack.webp?a=1&b=1&s=612x612&w=0&k=20&c=FuHrXz63rO9YFgdibipzQAPZvVQXacka7STMBHPcBTk=", price: 140, rating: 4.0},
+      
+  ]
+ },
+ {
+  name: "Lunch Time",
+  logo: "https://img.freepik.com/premium-vector/lunch-time-logo_10250-3395.jpg",
+  dishes: [
+    { name: "Veg Salad", image: "https://plus.unsplash.com/premium_photo-1673590981774-d9f534e0c617?w=600&auto=format&fit=crop&q=60&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxzZWFyY2h8MXx8c2FsYWR8ZW58MHx8MHx8fDA%3D", price: 150, rating: 4.5 },
+      { name: "Veg Biryani", image: "https://images.unsplash.com/photo-1701579231305-d84d8af9a3fd?w=600&auto=format&fit=crop&q=60&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxzZWFyY2h8Mnx8YmlyeWFuaXxlbnwwfHwwfHx8MA%3D%3D", price: 200, rating: 4.2 },
+      { name: "Meals", image: "https://media.istockphoto.com/id/1388454301/photo/punjabi-chhole-also-known-as-chhola-masala-sabji-amritsari-chole-sabzi-masaledar-chana-chola.webp?a=1&b=1&s=612x612&w=0&k=20&c=WJyUHjRBjSQs5haDYdj3oa6cxBxZa7Z-lAJs_qo7-VI=", price: 220, rating: 4.3 },
+      { name: "Idly",image: "https://tse3.mm.bing.net/th/id/OIP.jMRgrW4FazmeGi25YhisAQHaE8?r=0&rs=1&pid=ImgDetMain&o=7&rm=3", price: 50, rating: 4.0},
+      { name: "Dosa",image: "https://images.unsplash.com/photo-1668236543090-82eba5ee5976?w=600&auto=format&fit=crop&q=60&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxzZWFyY2h8Mnx8ZG9zYXxlbnwwfHwwfHx8MA%3D%3D", price: 65, rating: 3.9},
+      { name: "Podi Dosa",image: "https://media.istockphoto.com/id/2178185818/photo/onion-podi-masala-dosa.webp?a=1&b=1&s=612x612&w=0&k=20&c=V6L65CxKzOHnix_7sJ9vCsccMHAEQXJ9vTeEXdNAt5M=", price: 120, rating: 4.0},
+      { name: "Pongal",image: "https://media.istockphoto.com/id/678434780/photo/ven-pongal-traditional-indian-food.webp?a=1&b=1&s=612x612&w=0&k=20&c=qglWwS5-kOHxxQEWOoYp0MObkhgNeVxDoMrXxZiF_3Y=", price: 60, rating: 4.8},
+      { name: "Poori",image: "https://images.unsplash.com/photo-1605719161691-5d9771fc144f?w=600&auto=format&fit=crop&q=60&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxzZWFyY2h8M3x8cG9vcml8ZW58MHx8MHx8fDA%3D", price: 90, rating: 3.5},
+      { name: "Chappati",image: "https://media.istockphoto.com/id/516359240/photo/bhendi-masala-or-bhindi-masala-ladies-finger-curry-with-chapati.webp?a=1&b=1&s=612x612&w=0&k=20&c=3ULZ1ByzF6yEEbXplNV3rzvH5XE0Q3YDv5_gIbYXzIo=", price: 40, rating: 4.1},
+      { name: "Sambar Rice",image: "https://media.istockphoto.com/id/1255857672/photo/sambar-rice-south-indian-food.webp?a=1&b=1&s=612x612&w=0&k=20&c=Gr_92KS-7vn18t4ySFmVFZ_sMIUDps7UkJFQ_FLe7Wg=", price: 100, rating: 2.9},
+      { name: "Curd Rice",image: "https://images.unsplash.com/photo-1633383718081-22ac93e3db65?w=600&auto=format&fit=crop&q=60&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxzZWFyY2h8Mnx8Y3VyZCUyMHJpY2V8ZW58MHx8MHx8fDA%3D", price: 70, rating: 4.0},
+      { name: "Noodles",image: "https://plus.unsplash.com/premium_photo-1694670234085-4f38b261ce5b?w=600&auto=format&fit=crop&q=60&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxzZWFyY2h8MXx8bm9vZGxlc3xlbnwwfHwwfHx8MA%3D%3D", price: 290, rating: 1.5},
+      { name: "Pasta",image: "https://images.unsplash.com/photo-1621996346565-e3dbc646d9a9?w=600&auto=format&fit=crop&q=60&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxzZWFyY2h8Mnx8cGFzdGF8ZW58MHx8MHx8fDA%3D", price: 220, rating: 4.7},
+      { name: "Fried Rice",image: "https://media.istockphoto.com/id/2181020459/photo/hot-garlic-mixed-fried-rice-in-a-bowl.webp?a=1&b=1&s=612x612&w=0&k=20&c=fokH7RAmRRso2M01kiZOl9fwGMT98FPDWnOe2B9r010=", price: 300, rating: 4.4},
+      { name: "Uthappam",image: "https://media.istockphoto.com/id/1205482308/photo/onion-uthappam-with-sambar-and-coconut-chutney-south-indian-vegetarian-snack.webp?a=1&b=1&s=612x612&w=0&k=20&c=FuHrXz63rO9YFgdibipzQAPZvVQXacka7STMBHPcBTk=", price: 140, rating: 4.0},
+      
+  ]
+ },
+ {
+  name: "Snack Shack",
+  logo: "https://dcassetcdn.com/design_img/3243221/674625/674625_17872622_3243221_c736dc32_image.jpg", 
+  dishes: [
+    { name: "Veg Salad", image: "https://plus.unsplash.com/premium_photo-1673590981774-d9f534e0c617?w=600&auto=format&fit=crop&q=60&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxzZWFyY2h8MXx8c2FsYWR8ZW58MHx8MHx8fDA%3D", price: 150, rating: 4.5 },
+      { name: "Veg Biryani", image: "https://images.unsplash.com/photo-1701579231305-d84d8af9a3fd?w=600&auto=format&fit=crop&q=60&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxzZWFyY2h8Mnx8YmlyeWFuaXxlbnwwfHwwfHx8MA%3D%3D", price: 200, rating: 4.2 },
+      { name: "Meals", image: "https://media.istockphoto.com/id/1388454301/photo/punjabi-chhole-also-known-as-chhola-masala-sabji-amritsari-chole-sabzi-masaledar-chana-chola.webp?a=1&b=1&s=612x612&w=0&k=20&c=WJyUHjRBjSQs5haDYdj3oa6cxBxZa7Z-lAJs_qo7-VI=", price: 220, rating: 4.3 },
+      { name: "Idly",image: "https://tse3.mm.bing.net/th/id/OIP.jMRgrW4FazmeGi25YhisAQHaE8?r=0&rs=1&pid=ImgDetMain&o=7&rm=3", price: 50, rating: 4.0},
+      { name: "Dosa",image: "https://images.unsplash.com/photo-1668236543090-82eba5ee5976?w=600&auto=format&fit=crop&q=60&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxzZWFyY2h8Mnx8ZG9zYXxlbnwwfHwwfHx8MA%3D%3D", price: 65, rating: 3.9},
+      { name: "Podi Dosa",image: "https://media.istockphoto.com/id/2178185818/photo/onion-podi-masala-dosa.webp?a=1&b=1&s=612x612&w=0&k=20&c=V6L65CxKzOHnix_7sJ9vCsccMHAEQXJ9vTeEXdNAt5M=", price: 120, rating: 4.0},
+      { name: "Pongal",image: "https://media.istockphoto.com/id/678434780/photo/ven-pongal-traditional-indian-food.webp?a=1&b=1&s=612x612&w=0&k=20&c=qglWwS5-kOHxxQEWOoYp0MObkhgNeVxDoMrXxZiF_3Y=", price: 60, rating: 4.8},
+      { name: "Poori",image: "https://images.unsplash.com/photo-1605719161691-5d9771fc144f?w=600&auto=format&fit=crop&q=60&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxzZWFyY2h8M3x8cG9vcml8ZW58MHx8MHx8fDA%3D", price: 90, rating: 3.5},
+      { name: "Chappati",image: "https://media.istockphoto.com/id/516359240/photo/bhendi-masala-or-bhindi-masala-ladies-finger-curry-with-chapati.webp?a=1&b=1&s=612x612&w=0&k=20&c=3ULZ1ByzF6yEEbXplNV3rzvH5XE0Q3YDv5_gIbYXzIo=", price: 40, rating: 4.1},
+      { name: "Sambar Rice",image: "https://media.istockphoto.com/id/1255857672/photo/sambar-rice-south-indian-food.webp?a=1&b=1&s=612x612&w=0&k=20&c=Gr_92KS-7vn18t4ySFmVFZ_sMIUDps7UkJFQ_FLe7Wg=", price: 100, rating: 2.9},
+      { name: "Curd Rice",image: "https://images.unsplash.com/photo-1633383718081-22ac93e3db65?w=600&auto=format&fit=crop&q=60&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxzZWFyY2h8Mnx8Y3VyZCUyMHJpY2V8ZW58MHx8MHx8fDA%3D", price: 70, rating: 4.0},
+      { name: "Noodles",image: "https://plus.unsplash.com/premium_photo-1694670234085-4f38b261ce5b?w=600&auto=format&fit=crop&q=60&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxzZWFyY2h8MXx8bm9vZGxlc3xlbnwwfHwwfHx8MA%3D%3D", price: 290, rating: 1.5},
+      { name: "Pasta",image: "https://images.unsplash.com/photo-1621996346565-e3dbc646d9a9?w=600&auto=format&fit=crop&q=60&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxzZWFyY2h8Mnx8cGFzdGF8ZW58MHx8MHx8fDA%3D", price: 220, rating: 4.7},
+      { name: "Fried Rice",image: "https://media.istockphoto.com/id/2181020459/photo/hot-garlic-mixed-fried-rice-in-a-bowl.webp?a=1&b=1&s=612x612&w=0&k=20&c=fokH7RAmRRso2M01kiZOl9fwGMT98FPDWnOe2B9r010=", price: 300, rating: 4.4},
+      { name: "Uthappam",image: "https://media.istockphoto.com/id/1205482308/photo/onion-uthappam-with-sambar-and-coconut-chutney-south-indian-vegetarian-snack.webp?a=1&b=1&s=612x612&w=0&k=20&c=FuHrXz63rO9YFgdibipzQAPZvVQXacka7STMBHPcBTk=", price: 140, rating: 4.0},
+      
+  ]
+ },
+ {
+  name: "Juice Corner",
+  logo: "https://th.bing.com/th/id/OIP.fbpiINhBe1HL-ye6hlKt9gHaHa?w=141&h=180&c=7&r=0&o=7&dpr=1.4&pid=1.7&rm=3", 
+  dishes: [
+    { name: "Veg Salad", image: "https://plus.unsplash.com/premium_photo-1673590981774-d9f534e0c617?w=600&auto=format&fit=crop&q=60&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxzZWFyY2h8MXx8c2FsYWR8ZW58MHx8MHx8fDA%3D", price: 150, rating: 4.5 },
+      { name: "Veg Biryani", image: "https://images.unsplash.com/photo-1701579231305-d84d8af9a3fd?w=600&auto=format&fit=crop&q=60&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxzZWFyY2h8Mnx8YmlyeWFuaXxlbnwwfHwwfHx8MA%3D%3D", price: 200, rating: 4.2 },
+      { name: "Meals", image: "https://media.istockphoto.com/id/1388454301/photo/punjabi-chhole-also-known-as-chhola-masala-sabji-amritsari-chole-sabzi-masaledar-chana-chola.webp?a=1&b=1&s=612x612&w=0&k=20&c=WJyUHjRBjSQs5haDYdj3oa6cxBxZa7Z-lAJs_qo7-VI=", price: 220, rating: 4.3 },
+      { name: "Idly",image: "https://tse3.mm.bing.net/th/id/OIP.jMRgrW4FazmeGi25YhisAQHaE8?r=0&rs=1&pid=ImgDetMain&o=7&rm=3", price: 50, rating: 4.0},
+      { name: "Dosa",image: "https://images.unsplash.com/photo-1668236543090-82eba5ee5976?w=600&auto=format&fit=crop&q=60&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxzZWFyY2h8Mnx8ZG9zYXxlbnwwfHwwfHx8MA%3D%3D", price: 65, rating: 3.9},
+      { name: "Podi Dosa",image: "https://media.istockphoto.com/id/2178185818/photo/onion-podi-masala-dosa.webp?a=1&b=1&s=612x612&w=0&k=20&c=V6L65CxKzOHnix_7sJ9vCsccMHAEQXJ9vTeEXdNAt5M=", price: 120, rating: 4.0},
+      { name: "Pongal",image: "https://media.istockphoto.com/id/678434780/photo/ven-pongal-traditional-indian-food.webp?a=1&b=1&s=612x612&w=0&k=20&c=qglWwS5-kOHxxQEWOoYp0MObkhgNeVxDoMrXxZiF_3Y=", price: 60, rating: 4.8},
+      { name: "Poori",image: "https://images.unsplash.com/photo-1605719161691-5d9771fc144f?w=600&auto=format&fit=crop&q=60&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxzZWFyY2h8M3x8cG9vcml8ZW58MHx8MHx8fDA%3D", price: 90, rating: 3.5},
+      { name: "Chappati",image: "https://media.istockphoto.com/id/516359240/photo/bhendi-masala-or-bhindi-masala-ladies-finger-curry-with-chapati.webp?a=1&b=1&s=612x612&w=0&k=20&c=3ULZ1ByzF6yEEbXplNV3rzvH5XE0Q3YDv5_gIbYXzIo=", price: 40, rating: 4.1},
+      { name: "Sambar Rice",image: "https://media.istockphoto.com/id/1255857672/photo/sambar-rice-south-indian-food.webp?a=1&b=1&s=612x612&w=0&k=20&c=Gr_92KS-7vn18t4ySFmVFZ_sMIUDps7UkJFQ_FLe7Wg=", price: 100, rating: 2.9},
+      { name: "Curd Rice",image: "https://images.unsplash.com/photo-1633383718081-22ac93e3db65?w=600&auto=format&fit=crop&q=60&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxzZWFyY2h8Mnx8Y3VyZCUyMHJpY2V8ZW58MHx8MHx8fDA%3D", price: 70, rating: 4.0},
+      { name: "Noodles",image: "https://plus.unsplash.com/premium_photo-1694670234085-4f38b261ce5b?w=600&auto=format&fit=crop&q=60&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxzZWFyY2h8MXx8bm9vZGxlc3xlbnwwfHwwfHx8MA%3D%3D", price: 290, rating: 1.5},
+      { name: "Pasta",image: "https://images.unsplash.com/photo-1621996346565-e3dbc646d9a9?w=600&auto=format&fit=crop&q=60&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxzZWFyY2h8Mnx8cGFzdGF8ZW58MHx8MHx8fDA%3D", price: 220, rating: 4.7},
+      { name: "Fried Rice",image: "https://media.istockphoto.com/id/2181020459/photo/hot-garlic-mixed-fried-rice-in-a-bowl.webp?a=1&b=1&s=612x612&w=0&k=20&c=fokH7RAmRRso2M01kiZOl9fwGMT98FPDWnOe2B9r010=", price: 300, rating: 4.4},
+      { name: "Uthappam",image: "https://media.istockphoto.com/id/1205482308/photo/onion-uthappam-with-sambar-and-coconut-chutney-south-indian-vegetarian-snack.webp?a=1&b=1&s=612x612&w=0&k=20&c=FuHrXz63rO9YFgdibipzQAPZvVQXacka7STMBHPcBTk=", price: 140, rating: 4.0},
+      
+  ]
+ },
+ {
+  name: "Dessert House",
+  logo: "https://tse2.mm.bing.net/th/id/OIP.Bgo4XWk_MMzDWUGiN2LNeQHaHa?r=0&rs=1&pid=ImgDetMain&o=7&rm=3", 
+  dishes: [
+    { name: "Veg Salad", image: "https://plus.unsplash.com/premium_photo-1673590981774-d9f534e0c617?w=600&auto=format&fit=crop&q=60&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxzZWFyY2h8MXx8c2FsYWR8ZW58MHx8MHx8fDA%3D", price: 150, rating: 4.5 },
+      { name: "Veg Biryani", image: "https://images.unsplash.com/photo-1701579231305-d84d8af9a3fd?w=600&auto=format&fit=crop&q=60&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxzZWFyY2h8Mnx8YmlyeWFuaXxlbnwwfHwwfHx8MA%3D%3D", price: 200, rating: 4.2 },
+      { name: "Meals", image: "https://media.istockphoto.com/id/1388454301/photo/punjabi-chhole-also-known-as-chhola-masala-sabji-amritsari-chole-sabzi-masaledar-chana-chola.webp?a=1&b=1&s=612x612&w=0&k=20&c=WJyUHjRBjSQs5haDYdj3oa6cxBxZa7Z-lAJs_qo7-VI=", price: 220, rating: 4.3 },
+      { name: "Idly",image: "https://tse3.mm.bing.net/th/id/OIP.jMRgrW4FazmeGi25YhisAQHaE8?r=0&rs=1&pid=ImgDetMain&o=7&rm=3", price: 50, rating: 4.0},
+      { name: "Dosa",image: "https://images.unsplash.com/photo-1668236543090-82eba5ee5976?w=600&auto=format&fit=crop&q=60&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxzZWFyY2h8Mnx8ZG9zYXxlbnwwfHwwfHx8MA%3D%3D", price: 65, rating: 3.9},
+      { name: "Podi Dosa",image: "https://media.istockphoto.com/id/2178185818/photo/onion-podi-masala-dosa.webp?a=1&b=1&s=612x612&w=0&k=20&c=V6L65CxKzOHnix_7sJ9vCsccMHAEQXJ9vTeEXdNAt5M=", price: 120, rating: 4.0},
+      { name: "Pongal",image: "https://media.istockphoto.com/id/678434780/photo/ven-pongal-traditional-indian-food.webp?a=1&b=1&s=612x612&w=0&k=20&c=qglWwS5-kOHxxQEWOoYp0MObkhgNeVxDoMrXxZiF_3Y=", price: 60, rating: 4.8},
+      { name: "Poori",image: "https://images.unsplash.com/photo-1605719161691-5d9771fc144f?w=600&auto=format&fit=crop&q=60&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxzZWFyY2h8M3x8cG9vcml8ZW58MHx8MHx8fDA%3D", price: 90, rating: 3.5},
+      { name: "Chappati",image: "https://media.istockphoto.com/id/516359240/photo/bhendi-masala-or-bhindi-masala-ladies-finger-curry-with-chapati.webp?a=1&b=1&s=612x612&w=0&k=20&c=3ULZ1ByzF6yEEbXplNV3rzvH5XE0Q3YDv5_gIbYXzIo=", price: 40, rating: 4.1},
+      { name: "Sambar Rice",image: "https://media.istockphoto.com/id/1255857672/photo/sambar-rice-south-indian-food.webp?a=1&b=1&s=612x612&w=0&k=20&c=Gr_92KS-7vn18t4ySFmVFZ_sMIUDps7UkJFQ_FLe7Wg=", price: 100, rating: 2.9},
+      { name: "Curd Rice",image: "https://images.unsplash.com/photo-1633383718081-22ac93e3db65?w=600&auto=format&fit=crop&q=60&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxzZWFyY2h8Mnx8Y3VyZCUyMHJpY2V8ZW58MHx8MHx8fDA%3D", price: 70, rating: 4.0},
+      { name: "Noodles",image: "https://plus.unsplash.com/premium_photo-1694670234085-4f38b261ce5b?w=600&auto=format&fit=crop&q=60&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxzZWFyY2h8MXx8bm9vZGxlc3xlbnwwfHwwfHx8MA%3D%3D", price: 290, rating: 1.5},
+      { name: "Pasta",image: "https://images.unsplash.com/photo-1621996346565-e3dbc646d9a9?w=600&auto=format&fit=crop&q=60&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxzZWFyY2h8Mnx8cGFzdGF8ZW58MHx8MHx8fDA%3D", price: 220, rating: 4.7},
+      { name: "Fried Rice",image: "https://media.istockphoto.com/id/2181020459/photo/hot-garlic-mixed-fried-rice-in-a-bowl.webp?a=1&b=1&s=612x612&w=0&k=20&c=fokH7RAmRRso2M01kiZOl9fwGMT98FPDWnOe2B9r010=", price: 300, rating: 4.4},
+      { name: "Uthappam",image: "https://media.istockphoto.com/id/1205482308/photo/onion-uthappam-with-sambar-and-coconut-chutney-south-indian-vegetarian-snack.webp?a=1&b=1&s=612x612&w=0&k=20&c=FuHrXz63rO9YFgdibipzQAPZvVQXacka7STMBHPcBTk=", price: 140, rating: 4.0},
+      
+  ]
+ },
+ {
+  name: "Vegan Plate",
+  logo: "https://tse3.mm.bing.net/th/id/OIP.HrirzOtSKrQRUX8XlEOjMgHaHa?r=0&rs=1&pid=ImgDetMain&o=7&rm=3", // your own image path
+  dishes: [
+    { name: "Veg Salad", image: "https://plus.unsplash.com/premium_photo-1673590981774-d9f534e0c617?w=600&auto=format&fit=crop&q=60&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxzZWFyY2h8MXx8c2FsYWR8ZW58MHx8MHx8fDA%3D", price: 150, rating: 4.5 },
+      { name: "Veg Biryani", image: "https://images.unsplash.com/photo-1701579231305-d84d8af9a3fd?w=600&auto=format&fit=crop&q=60&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxzZWFyY2h8Mnx8YmlyeWFuaXxlbnwwfHwwfHx8MA%3D%3D", price: 200, rating: 4.2 },
+      { name: "Meals", image: "https://media.istockphoto.com/id/1388454301/photo/punjabi-chhole-also-known-as-chhola-masala-sabji-amritsari-chole-sabzi-masaledar-chana-chola.webp?a=1&b=1&s=612x612&w=0&k=20&c=WJyUHjRBjSQs5haDYdj3oa6cxBxZa7Z-lAJs_qo7-VI=", price: 220, rating: 4.3 },
+      { name: "Idly",image: "https://tse3.mm.bing.net/th/id/OIP.jMRgrW4FazmeGi25YhisAQHaE8?r=0&rs=1&pid=ImgDetMain&o=7&rm=3", price: 50, rating: 4.0},
+      { name: "Dosa",image: "https://images.unsplash.com/photo-1668236543090-82eba5ee5976?w=600&auto=format&fit=crop&q=60&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxzZWFyY2h8Mnx8ZG9zYXxlbnwwfHwwfHx8MA%3D%3D", price: 65, rating: 3.9},
+      { name: "Podi Dosa",image: "https://media.istockphoto.com/id/2178185818/photo/onion-podi-masala-dosa.webp?a=1&b=1&s=612x612&w=0&k=20&c=V6L65CxKzOHnix_7sJ9vCsccMHAEQXJ9vTeEXdNAt5M=", price: 120, rating: 4.0},
+      { name: "Pongal",image: "https://media.istockphoto.com/id/678434780/photo/ven-pongal-traditional-indian-food.webp?a=1&b=1&s=612x612&w=0&k=20&c=qglWwS5-kOHxxQEWOoYp0MObkhgNeVxDoMrXxZiF_3Y=", price: 60, rating: 4.8},
+      { name: "Poori",image: "https://images.unsplash.com/photo-1605719161691-5d9771fc144f?w=600&auto=format&fit=crop&q=60&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxzZWFyY2h8M3x8cG9vcml8ZW58MHx8MHx8fDA%3D", price: 90, rating: 3.5},
+      { name: "Chappati",image: "https://media.istockphoto.com/id/516359240/photo/bhendi-masala-or-bhindi-masala-ladies-finger-curry-with-chapati.webp?a=1&b=1&s=612x612&w=0&k=20&c=3ULZ1ByzF6yEEbXplNV3rzvH5XE0Q3YDv5_gIbYXzIo=", price: 40, rating: 4.1},
+      { name: "Sambar Rice",image: "https://media.istockphoto.com/id/1255857672/photo/sambar-rice-south-indian-food.webp?a=1&b=1&s=612x612&w=0&k=20&c=Gr_92KS-7vn18t4ySFmVFZ_sMIUDps7UkJFQ_FLe7Wg=", price: 100, rating: 2.9},
+      { name: "Curd Rice",image: "https://images.unsplash.com/photo-1633383718081-22ac93e3db65?w=600&auto=format&fit=crop&q=60&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxzZWFyY2h8Mnx8Y3VyZCUyMHJpY2V8ZW58MHx8MHx8fDA%3D", price: 70, rating: 4.0},
+      { name: "Noodles",image: "https://plus.unsplash.com/premium_photo-1694670234085-4f38b261ce5b?w=600&auto=format&fit=crop&q=60&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxzZWFyY2h8MXx8bm9vZGxlc3xlbnwwfHwwfHx8MA%3D%3D", price: 290, rating: 1.5},
+      { name: "Pasta",image: "https://images.unsplash.com/photo-1621996346565-e3dbc646d9a9?w=600&auto=format&fit=crop&q=60&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxzZWFyY2h8Mnx8cGFzdGF8ZW58MHx8MHx8fDA%3D", price: 220, rating: 4.7},
+      { name: "Fried Rice",image: "https://media.istockphoto.com/id/2181020459/photo/hot-garlic-mixed-fried-rice-in-a-bowl.webp?a=1&b=1&s=612x612&w=0&k=20&c=fokH7RAmRRso2M01kiZOl9fwGMT98FPDWnOe2B9r010=", price: 300, rating: 4.4},
+      { name: "Uthappam",image: "https://media.istockphoto.com/id/1205482308/photo/onion-uthappam-with-sambar-and-coconut-chutney-south-indian-vegetarian-snack.webp?a=1&b=1&s=612x612&w=0&k=20&c=FuHrXz63rO9YFgdibipzQAPZvVQXacka7STMBHPcBTk=", price: 140, rating: 4.0},
+      
+  ]
+}
+];
+
+
+    const restaurantsContainer = document.getElementById("restaurants");
+    const menuContainer = document.getElementById("menu");
+    const cart = [];
+
+    // Page Switching
+    function showPage(pageId) {
+      document.querySelectorAll(".page").forEach(p => p.classList.add("hidden"));
+      document.getElementById(pageId).classList.remove("hidden");
+      if (pageId === "restaurantsPage") showRestaurants();
+      if (pageId === "cartPage") displayCart();
+    }
+
+    // Show Restaurants
+    function showRestaurants() {
+      menuContainer.classList.add("hidden");
+      restaurantsContainer.classList.remove("hidden");
+      restaurantsContainer.innerHTML = "";
+      restaurants.forEach((rest, idx) => {
+        const div = document.createElement("div");
+        div.className = "card";
+        div.innerHTML = `
+          <img src="${rest.logo}" alt="${rest.name}">
+          <h3>${rest.name}</h3>
+          <button onclick="showMenu(${idx})">View Menu</button>
+        `;
+        restaurantsContainer.appendChild(div);
+      });
+    }
+
+    // Show Menu of a restaurant
+    function showMenu(index) {
+      restaurantsContainer.classList.add("hidden");
+      menuContainer.classList.remove("hidden");
+      menuContainer.innerHTML = "";
+      const rest = restaurants[index];
+      rest.dishes.forEach(dish => {
+        const div = document.createElement("div");
+        div.className = "card";
+        div.innerHTML = `
+          <img src="${dish.image}" alt="${dish.name}">
+          <h3>${dish.name}</h3>
+          <p>⭐ ${dish.rating} | ₹${dish.price}</p>
+          <button onclick="addToCart('${dish.name}', ${dish.price})">Add to Cart</button>
+        `;
+        menuContainer.appendChild(div);
+      });
+    }
+
+    // Cart Functions
+    function addToCart(item, price) {
+      cart.push({item, price});
+      alert(item + " added to cart ✅");
+    }
+    function displayCart() {
+      const cartList = document.getElementById("cartItems");
+      cartList.innerHTML = "";
+      if (cart.length === 0) {
+        cartList.innerHTML = "<li>Cart is empty 🛒</li>";
+        return;
+      }
+      cart.forEach(c => {
+        const li = document.createElement("li");
+        li.textContent = `${c.item} - ₹${c.price}`;
+        cartList.appendChild(li);
+      });
+    }
+
+    // Order Function
+    function placeOrder() {
+      const name = document.getElementById("name").value;
+      const mobile = document.getElementById("mobile").value;
+      const email = document.getElementById("email").value;
+      const address = document.getElementById("address").value;
+      if (!name || !mobile || !email || !address) {
+        alert("⚠️ Please fill all profile details before placing order!");
+        return;
+      }
+      alert(`✅ Order placed!\nName: ${name}\nItems: ${cart.length}\nTotal: ₹${cart.reduce((t,c)=>t+c.price,0)}`);
+      // Future: Send to backend via fetch()
+    }
+
+    // Init → Show Restaurants by default
+    showPage("restaurantsPage");
+  </script>
+</body>
+</html>
